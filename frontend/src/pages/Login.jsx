@@ -18,7 +18,11 @@ export default function Login() {
       const user = await login(email, password);
       navigate(user.role === 'ROLE_ADMIN' ? '/admin' : '/');
     } catch (err) {
-      setError(err.response?.data || 'Invalid email or password');
+      if (!err.response || err.response.status >= 500) {
+        setError('Cannot connect to the backend server (port 8080). Please make sure Spring Boot is running.');
+      } else {
+        setError(typeof err.response.data === 'string' && err.response.data ? err.response.data : 'Invalid email or password.');
+      }
     } finally {
       setLoading(false);
     }
