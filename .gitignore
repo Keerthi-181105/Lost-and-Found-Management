@@ -31,3 +31,68 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# =========================
+# FRONTEND (React / Vite)
+# =========================
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.vite/
+
+# =========================
+# BACKEND (Spring Boot / Java)
+# =========================
+target/
+**/target/
+*.class
+*.jar
+*.war
+
+# =========================
+# ENVIRONMENT VARIABLES
+# =========================
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# =========================
+# LOGS
+# =========================
+*.log
+logs/
+
+# =========================
+# IDE FILES
+# =========================
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# =========================
+# OPERATING SYSTEM
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# TEMPORARY FILES
+# =========================
+*.tmp
+*.bak
+*.swp
+
+# =========================
+# UPLOADS (user uploaded files)
+# =========================
+uploads/
+
+# =========================
+# TEST REPORTS
+# =========================
+surefire-reports/
