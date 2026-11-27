@@ -1,5 +1,6 @@
 package com.lostfound.lostfound.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -42,10 +43,15 @@ public class Item {
     private ItemType type = ItemType.LOST;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private ItemStatus status = ItemStatus.OPEN;
+    @Column(nullable = false, columnDefinition = "VARCHAR(50)")
+    private ItemStatus status = ItemStatus.AVAILABLE;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    // Public Founder ID traceability
+    @Column(length = 30)
+    private String founderId;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "reporter_id", nullable = false)
     private User reporter;
 
@@ -53,8 +59,13 @@ public class Item {
     private LocalDateTime createdAt;
 
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ItemPhoto> photos = new ArrayList<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PrivateClue> privateClues = new ArrayList<>();
 
+    @JsonIgnore
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Claim> claims = new ArrayList<>();
 
@@ -70,7 +81,10 @@ public class Item {
         this.description = description;
         this.type = type;
         this.reporter = reporter;
-        this.status = ItemStatus.OPEN;
+        this.status = ItemStatus.AVAILABLE;
+        if (reporter != null && reporter.getFounderId() != null) {
+            this.founderId = reporter.getFounderId();
+        }
     }
 
     @PrePersist
@@ -79,13 +93,21 @@ public class Item {
             createdAt = LocalDateTime.now();
         }
         if (status == null) {
-            status = ItemStatus.OPEN;
+            status = ItemStatus.AVAILABLE;
+        }
+        if (founderId == null && reporter != null) {
+            founderId = reporter.getFounderId();
         }
     }
 
     public void addPrivateClue(PrivateClue clue) {
         privateClues.add(clue);
         clue.setItem(this);
+    }
+
+    public void addPhoto(ItemPhoto photo) {
+        photos.add(photo);
+        photo.setItem(this);
     }
 
     public Long getId() {
@@ -160,12 +182,23 @@ public class Item {
         this.status = status;
     }
 
+    public String getFounderId() {
+        return founderId;
+    }
+
+    public void setFounderId(String founderId) {
+        this.founderId = founderId;
+    }
+
     public User getReporter() {
         return reporter;
     }
 
     public void setReporter(User reporter) {
         this.reporter = reporter;
+        if (reporter != null && this.founderId == null) {
+            this.founderId = reporter.getFounderId();
+        }
     }
 
     public LocalDateTime getCreatedAt() {
@@ -174,6 +207,14 @@ public class Item {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public List<ItemPhoto> getPhotos() {
+        return photos;
+    }
+
+    public void setPhotos(List<ItemPhoto> photos) {
+        this.photos = photos;
     }
 
     public List<PrivateClue> getPrivateClues() {

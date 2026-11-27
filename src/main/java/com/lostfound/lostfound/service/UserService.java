@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -14,10 +15,14 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
+    private final EmailNotificationService emailNotificationService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditService auditService, EmailNotificationService emailNotificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
+        this.emailNotificationService = emailNotificationService;
     }
 
     @Transactional
@@ -36,8 +41,18 @@ public class UserService {
         user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
         user.setRole("ROLE_USER");
+        // Founder ID generated automatically by entity @PrePersist
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        auditService.log(savedUser.getId(), savedUser.getEmail(), savedUser.getRole(), "USER_REGISTERED", null, null, "Assigned FounderID: " + savedUser.getFounderId());
+        emailNotificationService.sendEmail(
+                savedUser.getEmail(),
+                "Welcome to FindIt Lost & Found",
+                "Hello " + savedUser.getName() + ",\n\nYour account has been created successfully.\nYour unique Founder ID is: " + savedUser.getFounderId() + "\n\nThank you for using FindIt!"
+        );
+
+        return savedUser;
     }
 
     @Transactional(readOnly = true)
@@ -54,11 +69,24 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public boolean existsByEmail(String email) {
-        if (email == null) {
-            return false;
-        }
-        return userRepository.existsByEmail(email.trim().toLowerCase());
+    public Optional<User> findByFounderId(String founderId) {
+        return userRepository.findByFounderId(founderId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    @Transactional
+    public User toggleSuspendUser(Long userId, User admin) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        user.setSuspended(!user.isSuspended());
+        User saved = userRepository.save(user);
+
+        auditService.log(admin.getId(), admin.getEmail(), admin.getRole(), "USER_SUSPENSION_TOGGLED", null, null, "User " + user.getEmail() + " suspended: " + user.isSuspended());
+        return saved;
     }
 
     @Transactional
@@ -70,6 +98,7 @@ public class UserService {
             admin.setEmail(normalizedEmail);
             admin.setPasswordHash(passwordEncoder.encode(rawPassword));
             admin.setRole("ROLE_ADMIN");
+            admin.setFounderId("FND-ADMIN");
             return userRepository.save(admin);
         });
     }

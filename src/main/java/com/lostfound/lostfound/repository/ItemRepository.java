@@ -18,11 +18,15 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
 
     List<Item> findByReporterOrderByCreatedAtDesc(User reporter);
 
+    List<Item> findByFounderIdOrderByCreatedAtDesc(String founderId);
+
     List<Item> findTop6ByOrderByCreatedAtDesc();
 
     long countByType(ItemType type);
 
     long countByStatus(ItemStatus status);
+
+    long countByFounderId(String founderId);
 
     @Query("SELECT i FROM Item i WHERE " +
            "(:type IS NULL OR i.type = :type) AND " +
@@ -32,7 +36,8 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
            " LOWER(i.itemName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            " LOWER(i.location) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            " LOWER(i.description) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(i.color) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           " LOWER(i.color) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(i.founderId) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
            "ORDER BY i.createdAt DESC")
     List<Item> searchItems(
             @Param("type") ItemType type,

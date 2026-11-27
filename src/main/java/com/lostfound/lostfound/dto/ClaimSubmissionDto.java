@@ -9,11 +9,10 @@ public class ClaimSubmissionDto {
     @Size(min = 10, max = 3000, message = "Explanation must be at least 10 characters")
     private String explanation;
 
-    @NotBlank(message = "Please select an evidence type")
-    private String evidenceType = "IDENTIFYING_MARKS";
+    // Secret answer to private clue
+    private String privateClueAnswer;
 
-    @NotBlank(message = "Please provide specific evidence details")
-    @Size(min = 10, max = 3000, message = "Evidence details must be at least 10 characters")
+    private String evidenceType = "IDENTIFYING_MARKS";
     private String evidenceDetails;
 
     public ClaimSubmissionDto() {
@@ -25,6 +24,14 @@ public class ClaimSubmissionDto {
 
     public void setExplanation(String explanation) {
         this.explanation = explanation;
+    }
+
+    public String getPrivateClueAnswer() {
+        return privateClueAnswer;
+    }
+
+    public void setPrivateClueAnswer(String privateClueAnswer) {
+        this.privateClueAnswer = privateClueAnswer;
     }
 
     public String getEvidenceType() {

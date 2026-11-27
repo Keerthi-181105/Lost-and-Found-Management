@@ -1,150 +1,102 @@
 package com.lostfound.lostfound.controller;
 
 import com.lostfound.lostfound.dto.ItemReportDto;
-import com.lostfound.lostfound.model.Item;
-import com.lostfound.lostfound.model.ItemStatus;
-import com.lostfound.lostfound.model.ItemType;
-import com.lostfound.lostfound.model.User;
-import com.lostfound.lostfound.repository.ClaimRepository;
+import com.lostfound.lostfound.model.*;
 import com.lostfound.lostfound.service.ItemService;
 import com.lostfound.lostfound.service.UserService;
-import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.time.LocalDate;
+import java.util.*;
 
-@Controller
+@RestController
+@RequestMapping("/api/items")
 public class ItemController {
 
     private final ItemService itemService;
     private final UserService userService;
-    private final ClaimRepository claimRepository;
 
-    private static final List<String> CATEGORIES = Arrays.asList(
-            "Electronics",
-            "Documents & IDs",
-            "Wallets & Bags",
-            "Keys & Access Cards",
-            "Clothing & Apparel",
-            "Jewelry & Watches",
-            "Books & Stationery",
-            "Other"
-    );
-
-    public ItemController(ItemService itemService, UserService userService, ClaimRepository claimRepository) {
+    public ItemController(ItemService itemService, UserService userService) {
         this.itemService = itemService;
         this.userService = userService;
-        this.claimRepository = claimRepository;
     }
 
-    @GetMapping("/items")
-    public String browseItems(
+    @GetMapping
+    public ResponseEntity<List<Item>> browseItems(
             @RequestParam(name = "type", required = false) ItemType type,
             @RequestParam(name = "category", required = false) String category,
             @RequestParam(name = "status", required = false) ItemStatus status,
-            @RequestParam(name = "keyword", required = false) String keyword,
-            Model model) {
-
-        List<Item> items = itemService.searchItems(type, category, status, keyword);
-
-        model.addAttribute("items", items);
-        model.addAttribute("selectedType", type);
-        model.addAttribute("selectedCategory", category);
-        model.addAttribute("selectedStatus", status);
-        model.addAttribute("keyword", keyword);
-        model.addAttribute("categories", CATEGORIES);
-
-        return "items";
+            @RequestParam(name = "keyword", required = false) String keyword) {
+        return ResponseEntity.ok(itemService.searchItems(type, category, status, keyword));
     }
 
-    @GetMapping("/items/{id}")
-    public String viewItemDetails(
-            @PathVariable("id") Long id,
-            Authentication authentication,
-            Model model,
-            RedirectAttributes redirectAttributes) {
-
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getItemDetails(@PathVariable("id") Long id, Authentication authentication) {
         Optional<Item> itemOpt = itemService.getItemById(id);
         if (itemOpt.isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "The requested item was not found.");
-            return "redirect:/items";
+            return ResponseEntity.notFound().build();
         }
 
         Item item = itemOpt.get();
-        model.addAttribute("item", item);
+        Map<String, Object> response = new HashMap<>();
+        response.put("item", item);
 
-        boolean isReporter = false;
-        boolean hasActiveClaim = false;
-
+        // Security: Private clues are ONLY visible to the Founder of this item or Admin!
+        boolean canViewPrivateClues = false;
         if (authentication != null && authentication.isAuthenticated()) {
-            Optional<User> currentUserOpt = userService.findByEmail(authentication.getName());
-            if (currentUserOpt.isPresent()) {
-                User currentUser = currentUserOpt.get();
-                if (item.getReporter() != null && item.getReporter().getId().equals(currentUser.getId())) {
-                    isReporter = true;
+            Optional<User> userOpt = userService.findByEmail(authentication.getName());
+            if (userOpt.isPresent()) {
+                User u = userOpt.get();
+                if ("ROLE_ADMIN".equals(u.getRole()) || (item.getReporter() != null && item.getReporter().getId().equals(u.getId()))) {
+                    canViewPrivateClues = true;
                 }
-                hasActiveClaim = claimRepository.existsByItemIdAndClaimantIdAndStatus(
-                        item.getId(), currentUser.getId(), com.lostfound.lostfound.model.ClaimStatus.PENDING
-                ) || claimRepository.existsByItemIdAndClaimantIdAndStatus(
-                        item.getId(), currentUser.getId(), com.lostfound.lostfound.model.ClaimStatus.APPROVED
-                );
             }
         }
 
-        model.addAttribute("isReporter", isReporter);
-        model.addAttribute("hasActiveClaim", hasActiveClaim);
-
-        return "item-details";
-    }
-
-    @GetMapping({"/report", "/items/report"})
-    public String showReportForm(
-            @RequestParam(name = "type", required = false) ItemType initialType,
-            Model model) {
-
-        if (!model.containsAttribute("itemDto")) {
-            ItemReportDto dto = new ItemReportDto();
-            if (initialType != null) {
-                dto.setType(initialType);
-            }
-            model.addAttribute("itemDto", dto);
+        if (canViewPrivateClues) {
+            response.put("privateClues", itemService.getPrivateCluesForItem(id));
+        } else {
+            response.put("privateClues", Collections.emptyList());
+            response.put("hasPrivateClue", !itemService.getPrivateCluesForItem(id).isEmpty());
         }
 
-        model.addAttribute("categories", CATEGORIES);
-        return "report";
+        return ResponseEntity.ok(response);
     }
 
-    @PostMapping({"/report", "/items/report"})
-    public String submitReport(
-            @Valid @ModelAttribute("itemDto") ItemReportDto itemDto,
-            BindingResult bindingResult,
-            Authentication authentication,
-            RedirectAttributes redirectAttributes,
-            Model model) {
-
-        if (bindingResult.hasErrors()) {
-            model.addAttribute("categories", CATEGORIES);
-            return "report";
-        }
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> reportItem(
+            @RequestParam("itemName") String itemName,
+            @RequestParam("category") String category,
+            @RequestParam(value = "color", required = false) String color,
+            @RequestParam("location") String location,
+            @RequestParam("itemDate") String itemDateStr,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestParam("type") String typeStr,
+            @RequestParam(value = "privateClue", required = false) String privateClue,
+            @RequestPart(value = "photos", required = false) List<MultipartFile> photos,
+            Authentication authentication) {
 
         if (authentication == null || !authentication.isAuthenticated()) {
-            return "redirect:/login";
+            return ResponseEntity.status(401).body("Authentication required.");
         }
 
-        User currentUser = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found in database."));
+        User currentUser = userService.findByEmail(authentication.getName()).orElseThrow();
 
-        Item savedItem = itemService.reportItem(itemDto, currentUser);
+        ItemReportDto dto = new ItemReportDto();
+        dto.setItemName(itemName);
+        dto.setCategory(category);
+        dto.setColor(color);
+        dto.setLocation(location);
+        dto.setItemDate(LocalDate.parse(itemDateStr));
+        dto.setDescription(description);
+        dto.setType(ItemType.valueOf(typeStr.toUpperCase()));
+        dto.setPrivateClue(privateClue);
 
-        redirectAttributes.addFlashAttribute("successMessage",
-                "Your " + savedItem.getType() + " item report has been published successfully!");
-        return "redirect:/items/" + savedItem.getId();
+        Item saved = itemService.reportItem(dto, photos, currentUser);
+        return ResponseEntity.ok(saved);
     }
 }

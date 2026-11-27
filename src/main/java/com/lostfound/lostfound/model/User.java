@@ -1,11 +1,10 @@
 package com.lostfound.lostfound.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @Table(name = "users")
@@ -24,6 +23,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @JsonIgnore
     @NotBlank(message = "Password is required")
     @Column(nullable = false)
     private String passwordHash;
@@ -31,14 +31,14 @@ public class User {
     @Column(nullable = false)
     private String role; // "ROLE_USER" or "ROLE_ADMIN"
 
+    // Founder ID for traceability (e.g., FND-1025)
+    @Column(unique = true, length = 30)
+    private String founderId;
+
+    private boolean suspended = false;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    @OneToMany(mappedBy = "reporter", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Item> reportedItems = new ArrayList<>();
-
-    @OneToMany(mappedBy = "claimant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Claim> claims = new ArrayList<>();
 
     public User() {
     }
@@ -54,6 +54,10 @@ public class User {
     protected void onCreate() {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
+        }
+        if (founderId == null) {
+            // Generate unique founder ID based on time
+            founderId = "FND-" + (1000 + (int)(Math.random() * 9000));
         }
     }
 
@@ -97,27 +101,27 @@ public class User {
         this.role = role;
     }
 
+    public String getFounderId() {
+        return founderId;
+    }
+
+    public void setFounderId(String founderId) {
+        this.founderId = founderId;
+    }
+
+    public boolean isSuspended() {
+        return suspended;
+    }
+
+    public void setSuspended(boolean suspended) {
+        this.suspended = suspended;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
-    }
-
-    public List<Item> getReportedItems() {
-        return reportedItems;
-    }
-
-    public void setReportedItems(List<Item> reportedItems) {
-        this.reportedItems = reportedItems;
-    }
-
-    public List<Claim> getClaims() {
-        return claims;
-    }
-
-    public void setClaims(List<Claim> claims) {
-        this.claims = claims;
     }
 }

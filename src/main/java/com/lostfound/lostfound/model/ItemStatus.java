@@ -1,7 +1,9 @@
 package com.lostfound.lostfound.model;
 
 public enum ItemStatus {
-    OPEN,
-    CLAIM_PENDING,
+    AVAILABLE,
+    CLAIM_SUBMITTED,
+    UNDER_VERIFICATION,
+    DISPUTED,
     RETURNED
 }

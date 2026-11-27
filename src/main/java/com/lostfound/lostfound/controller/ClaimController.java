@@ -2,127 +2,90 @@ package com.lostfound.lostfound.controller;
 
 import com.lostfound.lostfound.dto.ClaimSubmissionDto;
 import com.lostfound.lostfound.model.Claim;
-import com.lostfound.lostfound.model.Item;
-import com.lostfound.lostfound.model.ItemType;
 import com.lostfound.lostfound.model.User;
 import com.lostfound.lostfound.service.ClaimService;
-import com.lostfound.lostfound.service.ItemService;
 import com.lostfound.lostfound.service.UserService;
-import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
 
-@Controller
+@RestController
+@RequestMapping("/api/claims")
 public class ClaimController {
 
     private final ClaimService claimService;
-    private final ItemService itemService;
     private final UserService userService;
 
-    public ClaimController(ClaimService claimService, ItemService itemService, UserService userService) {
+    public ClaimController(ClaimService claimService, UserService userService) {
         this.claimService = claimService;
-        this.itemService = itemService;
         this.userService = userService;
     }
 
-    @GetMapping("/items/{id}/claim")
-    public String showClaimForm(
-            @PathVariable("id") Long id,
-            Authentication authentication,
-            Model model,
-            RedirectAttributes redirectAttributes) {
+    @PostMapping(value = "/items/{itemId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> submitClaim(
+            @PathVariable("itemId") Long itemId,
+            @RequestParam("explanation") String explanation,
+            @RequestParam(value = "privateClueAnswer", required = false) String privateClueAnswer,
+            @RequestParam(value = "evidenceType", required = false) String evidenceType,
+            @RequestParam(value = "evidenceDetails", required = false) String evidenceDetails,
+            @RequestPart(value = "proofPhotos", required = false) List<MultipartFile> proofPhotos,
+            Authentication authentication) {
 
         if (authentication == null || !authentication.isAuthenticated()) {
-            return "redirect:/login";
+            return ResponseEntity.status(401).body("Authentication required.");
         }
 
-        Optional<Item> itemOpt = itemService.getItemById(id);
-        if (itemOpt.isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Item not found.");
-            return "redirect:/items";
-        }
+        User currentUser = userService.findByEmail(authentication.getName()).orElseThrow();
 
-        Item item = itemOpt.get();
-        if (item.getType() != ItemType.FOUND) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Claims can only be filed for FOUND items.");
-            return "redirect:/items/" + id;
-        }
-
-        User currentUser = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new IllegalStateException("User not found in database."));
-
-        if (item.getReporter() != null && item.getReporter().getId().equals(currentUser.getId())) {
-            redirectAttributes.addFlashAttribute("errorMessage", "You cannot claim an item you reported finding.");
-            return "redirect:/items/" + id;
-        }
-
-        if (!model.containsAttribute("claimDto")) {
-            model.addAttribute("claimDto", new ClaimSubmissionDto());
-        }
-
-        model.addAttribute("item", item);
-        return "claim";
-    }
-
-    @PostMapping("/items/{id}/claim")
-    public String submitClaim(
-            @PathVariable("id") Long id,
-            @Valid @ModelAttribute("claimDto") ClaimSubmissionDto claimDto,
-            BindingResult bindingResult,
-            Authentication authentication,
-            Model model,
-            RedirectAttributes redirectAttributes) {
-
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return "redirect:/login";
-        }
-
-        Optional<Item> itemOpt = itemService.getItemById(id);
-        if (itemOpt.isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Item not found.");
-            return "redirect:/items";
-        }
-        Item item = itemOpt.get();
-
-        if (bindingResult.hasErrors()) {
-            model.addAttribute("item", item);
-            return "claim";
-        }
-
-        User currentUser = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new IllegalStateException("User not found."));
+        ClaimSubmissionDto dto = new ClaimSubmissionDto();
+        dto.setExplanation(explanation);
+        dto.setPrivateClueAnswer(privateClueAnswer);
+        dto.setEvidenceType(evidenceType);
+        dto.setEvidenceDetails(evidenceDetails);
 
         try {
-            claimService.submitClaim(id, claimDto, currentUser);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Ownership claim submitted successfully! An administrator will privately inspect the clues and verify your evidence.");
-            return "redirect:/my-claims";
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            model.addAttribute("item", item);
-            model.addAttribute("errorMessage", e.getMessage());
-            return "claim";
+            Claim claim = claimService.submitClaim(itemId, dto, proofPhotos, currentUser);
+            return ResponseEntity.ok(claim);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
-    @GetMapping("/my-claims")
-    public String viewMyClaims(Authentication authentication, Model model) {
+    @GetMapping("/my")
+    public ResponseEntity<List<Claim>> getMyClaims(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
-            return "redirect:/login";
+            return ResponseEntity.status(401).build();
+        }
+        User currentUser = userService.findByEmail(authentication.getName()).orElseThrow();
+        return ResponseEntity.ok(claimService.getClaimsByClaimant(currentUser));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getClaimDetails(@PathVariable("id") Long id, Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
+        }
+        User currentUser = userService.findByEmail(authentication.getName()).orElseThrow();
+        Optional<Claim> claimOpt = claimService.getClaimById(id);
+        if (claimOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
 
-        User currentUser = userService.findByEmail(authentication.getName())
-                .orElseThrow(() -> new IllegalStateException("User not found."));
+        Claim claim = claimOpt.get();
+        // Access: claimant, founder of item, or admin
+        boolean isClaimant = claim.getClaimant().getId().equals(currentUser.getId());
+        boolean isFounder = claim.getItem().getReporter().getId().equals(currentUser.getId());
+        boolean isAdmin = "ROLE_ADMIN".equals(currentUser.getRole());
 
-        List<Claim> myClaims = claimService.getClaimsByClaimant(currentUser);
-        model.addAttribute("claims", myClaims);
+        if (!isClaimant && !isFounder && !isAdmin) {
+            return ResponseEntity.status(403).body("Access denied.");
+        }
 
-        return "my-claims";
+        return ResponseEntity.ok(claim);
     }
 }
