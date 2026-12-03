@@ -45,6 +45,7 @@ public class Claim {
     private boolean handoverConfirmed = false;
     private LocalDateTime handoverConfirmedAt;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reviewed_by_user_id")
     private User reviewedBy;

@@ -53,6 +53,9 @@ public class ClaimService {
         if (claimant == null) {
             throw new IllegalArgumentException("Claimant must be authenticated.");
         }
+        if (dto.getExplanation() == null || dto.getExplanation().trim().length() < 10) {
+            throw new IllegalArgumentException("Ownership explanation must be at least 10 characters.");
+        }
 
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Item with ID " + itemId + " not found."));

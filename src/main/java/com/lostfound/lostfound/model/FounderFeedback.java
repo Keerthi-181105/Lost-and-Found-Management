@@ -17,6 +17,7 @@ public class FounderFeedback {
     @JoinColumn(name = "claim_id", nullable = false, unique = true)
     private Claim claim;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "founder_id", nullable = false)
     private User founder;

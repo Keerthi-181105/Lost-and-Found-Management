@@ -4,11 +4,13 @@ import com.lostfound.lostfound.dto.UserRegistrationDto;
 import com.lostfound.lostfound.model.User;
 import com.lostfound.lostfound.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class UserService {
@@ -55,6 +57,38 @@ public class UserService {
         return savedUser;
     }
 
+    @Transactional
+    public User findOrCreateGoogleUser(String email, String name) {
+        String normalizedEmail = email.trim().toLowerCase();
+        Optional<User> existingUser = userRepository.findByEmail(normalizedEmail);
+        if (existingUser.isPresent()) {
+            User user = existingUser.get();
+            if ("ROLE_ADMIN".equals(user.getRole())) {
+                throw new IllegalArgumentException("Google sign-in is not enabled for administrator accounts.");
+            }
+            if (user.isSuspended()) {
+                throw new DisabledException("Account is suspended due to investigations.");
+            }
+            return user;
+        }
+
+        User user = new User();
+        user.setName(name.trim().isEmpty() ? normalizedEmail : name.trim());
+        user.setEmail(normalizedEmail);
+        user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID() + UUID.randomUUID().toString()));
+        user.setRole("ROLE_USER");
+        User savedUser = userRepository.save(user);
+
+        auditService.log(savedUser.getId(), savedUser.getEmail(), savedUser.getRole(), "USER_REGISTERED",
+                null, null, "Registered with Google; assigned Founder ID: " + savedUser.getFounderId());
+        emailNotificationService.sendEmail(
+                savedUser.getEmail(),
+                "Welcome to FindIt Lost & Found",
+                "Hello " + savedUser.getName() + ",\n\nYour account has been created successfully using Google sign-in.\nYour unique Founder ID is: " + savedUser.getFounderId() + "\n\nThank you for using FindIt!"
+        );
+        return savedUser;
+    }
+
     @Transactional(readOnly = true)
     public Optional<User> findByEmail(String email) {
         if (email == null) {
@@ -82,6 +116,9 @@ public class UserService {
     public User toggleSuspendUser(Long userId, User admin) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        if ("ROLE_ADMIN".equals(user.getRole())) {
+            throw new IllegalArgumentException("Administrator accounts cannot be suspended.");
+        }
         user.setSuspended(!user.isSuspended());
         User saved = userRepository.save(user);
 

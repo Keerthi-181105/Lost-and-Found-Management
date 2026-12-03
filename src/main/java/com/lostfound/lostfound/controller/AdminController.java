@@ -106,10 +106,19 @@ public class AdminController {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
+    @GetMapping("/items/{id}/private-clues")
+    public ResponseEntity<List<PrivateClue>> getItemPrivateClues(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(itemService.getPrivateCluesForItem(id));
+    }
+
     @PostMapping("/users/{id}/toggle-suspend")
     public ResponseEntity<?> toggleSuspendUser(@PathVariable("id") Long id, Authentication authentication) {
         User admin = userService.findByEmail(authentication.getName()).orElseThrow();
-        return ResponseEntity.ok(userService.toggleSuspendUser(id, admin));
+        try {
+            return ResponseEntity.ok(userService.toggleSuspendUser(id, admin));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @GetMapping("/founders/{founderId}")

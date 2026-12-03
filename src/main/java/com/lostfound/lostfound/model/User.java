@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "users")
@@ -56,8 +57,7 @@ public class User {
             createdAt = LocalDateTime.now();
         }
         if (founderId == null) {
-            // Generate unique founder ID based on time
-            founderId = "FND-" + (1000 + (int)(Math.random() * 9000));
+            founderId = "FND-" + UUID.randomUUID().toString().replace("-", "").substring(0, 26).toUpperCase();
         }
     }
 

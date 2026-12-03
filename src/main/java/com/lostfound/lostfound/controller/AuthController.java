@@ -2,13 +2,16 @@ package com.lostfound.lostfound.controller;
 
 import com.lostfound.lostfound.config.JwtTokenProvider;
 import com.lostfound.lostfound.dto.AuthResponse;
+import com.lostfound.lostfound.dto.GoogleLoginRequest;
 import com.lostfound.lostfound.dto.LoginRequest;
 import com.lostfound.lostfound.dto.UserRegistrationDto;
 import com.lostfound.lostfound.model.User;
+import com.lostfound.lostfound.service.GoogleAuthService;
 import com.lostfound.lostfound.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -22,13 +25,44 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final UserService userService;
     private final JwtTokenProvider tokenProvider;
+    private final GoogleAuthService googleAuthService;
 
     public AuthController(AuthenticationManager authenticationManager,
                           UserService userService,
-                          JwtTokenProvider tokenProvider) {
+                          JwtTokenProvider tokenProvider,
+                          GoogleAuthService googleAuthService) {
         this.authenticationManager = authenticationManager;
         this.userService = userService;
         this.tokenProvider = tokenProvider;
+        this.googleAuthService = googleAuthService;
+    }
+
+    @GetMapping("/google-config")
+    public ResponseEntity<java.util.Map<String, String>> getGoogleConfig() {
+        String clientId = googleAuthService.getClientId();
+        return ResponseEntity.ok(java.util.Map.of("clientId", clientId != null ? clientId : ""));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<?> authenticateWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        try {
+            User user = googleAuthService.authenticate(request.getCredential());
+            String jwt = tokenProvider.generateTokenFromUsername(user.getEmail());
+            return ResponseEntity.ok(new AuthResponse(
+                    jwt,
+                    user.getId(),
+                    user.getName(),
+                    user.getEmail(),
+                    user.getRole(),
+                    user.getFounderId()
+            ));
+        } catch (DisabledException ex) {
+            return ResponseEntity.status(403).body("Account is suspended due to investigations.");
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(503).body(ex.getMessage());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(401).body(ex.getMessage());
+        }
     }
 
     @PostMapping("/login")
@@ -41,6 +75,8 @@ public class AuthController {
                             loginRequest.getPassword()
                     )
             );
+        } catch (DisabledException ex) {
+            return ResponseEntity.status(403).body("Account is suspended due to investigations.");
         } catch (AuthenticationException ex) {
             return ResponseEntity.status(401).body("Invalid email or password.");
         }

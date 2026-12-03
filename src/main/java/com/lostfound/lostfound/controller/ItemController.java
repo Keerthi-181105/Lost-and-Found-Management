@@ -86,17 +86,21 @@ public class ItemController {
 
         User currentUser = userService.findByEmail(authentication.getName()).orElseThrow();
 
-        ItemReportDto dto = new ItemReportDto();
-        dto.setItemName(itemName);
-        dto.setCategory(category);
-        dto.setColor(color);
-        dto.setLocation(location);
-        dto.setItemDate(LocalDate.parse(itemDateStr));
-        dto.setDescription(description);
-        dto.setType(ItemType.valueOf(typeStr.toUpperCase()));
-        dto.setPrivateClue(privateClue);
+        try {
+            ItemReportDto dto = new ItemReportDto();
+            dto.setItemName(itemName);
+            dto.setCategory(category);
+            dto.setColor(color);
+            dto.setLocation(location);
+            dto.setItemDate(LocalDate.parse(itemDateStr));
+            dto.setDescription(description);
+            dto.setType(ItemType.valueOf(typeStr.toUpperCase()));
+            dto.setPrivateClue(privateClue);
 
-        Item saved = itemService.reportItem(dto, photos, currentUser);
-        return ResponseEntity.ok(saved);
+            Item saved = itemService.reportItem(dto, photos, currentUser);
+            return ResponseEntity.ok(saved);
+        } catch (IllegalArgumentException | java.time.format.DateTimeParseException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }

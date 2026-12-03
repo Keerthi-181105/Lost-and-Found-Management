@@ -81,6 +81,7 @@ public class SecurityConfig {
                 // Admin endpoints
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // User & Founder actions
+                .requestMatchers(HttpMethod.POST, "/api/items").authenticated()
                 .requestMatchers("/api/founder/**", "/api/claims/**", "/api/reports/**", "/api/items/report").authenticated()
                 .anyRequest().permitAll()
             );

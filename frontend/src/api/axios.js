@@ -18,10 +18,12 @@ API.interceptors.request.use((config) => {
 API.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const requestUrl = error.config?.url || '';
+    const isAuthRequest = requestUrl.startsWith('/auth/login') || requestUrl.startsWith('/auth/register') || requestUrl.startsWith('/auth/google');
+    if (error.response && error.response.status === 401 && !isAuthRequest) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      if (window.location.pathname !== '/login') {
+      if (!['/login', '/register'].includes(window.location.pathname)) {
         window.location.href = '/login';
       }
     }

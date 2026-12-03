@@ -56,18 +56,17 @@ public class FileController {
         User currentUser = userService.findByEmail(authentication.getName()).orElseThrow();
 
         // Access control: only Claimant, Founder of the item, or Admin can view
-        var photos = claimPhotoRepository.findAll();
-        var photoOpt = photos.stream().filter(p -> p.getFileUrl().contains(fileName)).findFirst();
+        var photoOpt = claimPhotoRepository.findByFileUrl("/api/files/claims/" + fileName);
+        if (photoOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
 
-        if (photoOpt.isPresent()) {
-            Claim claim = photoOpt.get().getClaim();
-            boolean isClaimant = claim.getClaimant().getId().equals(currentUser.getId());
-            boolean isFounder = claim.getItem().getReporter().getId().equals(currentUser.getId());
-            boolean isAdmin = "ROLE_ADMIN".equals(currentUser.getRole());
-
-            if (!isClaimant && !isFounder && !isAdmin) {
-                return ResponseEntity.status(403).build();
-            }
+        Claim claim = photoOpt.get().getClaim();
+        boolean isClaimant = claim.getClaimant().getId().equals(currentUser.getId());
+        boolean isFounder = claim.getItem().getReporter().getId().equals(currentUser.getId());
+        boolean isAdmin = "ROLE_ADMIN".equals(currentUser.getRole());
+        if (!isClaimant && !isFounder && !isAdmin) {
+            return ResponseEntity.status(403).build();
         }
 
         File file = fileStorageService.getFile("claims", fileName);

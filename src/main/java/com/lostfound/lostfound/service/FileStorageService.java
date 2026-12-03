@@ -27,6 +27,7 @@ public class FileStorageService {
     }
 
     public String storeFile(MultipartFile file, String subFolder) {
+        validateSubFolder(subFolder);
         if (file.isEmpty()) {
             throw new IllegalArgumentException("Cannot store empty file.");
         }
@@ -57,11 +58,26 @@ public class FileStorageService {
     }
 
     public File getFile(String subFolder, String fileName) {
-        Path filePath = this.uploadPath.resolve(subFolder).resolve(fileName).normalize();
+        validateSubFolder(subFolder);
+        if (fileName == null || !fileName.matches("(?i)[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\\.(?:jpg|jpeg|png|webp|gif|bmp)")) {
+            throw new IllegalArgumentException("Invalid stored file name.");
+        }
+
+        Path folder = this.uploadPath.resolve(subFolder).normalize();
+        Path filePath = folder.resolve(fileName).normalize();
+        if (!filePath.startsWith(folder)) {
+            throw new IllegalArgumentException("Invalid stored file path.");
+        }
         File file = filePath.toFile();
-        if (!file.exists()) {
+        if (!Files.isRegularFile(filePath)) {
             throw new RuntimeException("File not found: " + fileName);
         }
         return file;
+    }
+
+    private void validateSubFolder(String subFolder) {
+        if (!"items".equals(subFolder) && !"claims".equals(subFolder)) {
+            throw new IllegalArgumentException("Invalid upload folder.");
+        }
     }
 }

@@ -24,6 +24,15 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const loginWithGoogle = async (credential) => {
+    const res = await API.post('/auth/google', { credential });
+    const data = res.data;
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data));
+    setUser(data);
+    return data;
+  };
+
   const register = async (name, email, password, confirmPassword) => {
     const res = await API.post('/auth/register', { name, email, password, confirmPassword });
     const data = res.data;
@@ -42,7 +51,7 @@ export function AuthProvider({ children }) {
   const isAdmin = user?.role === 'ROLE_ADMIN';
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading, isAdmin }}>
+    <AuthContext.Provider value={{ user, login, loginWithGoogle, register, logout, loading, isAdmin }}>
       {children}
     </AuthContext.Provider>
   );

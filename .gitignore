@@ -91,6 +91,7 @@ desktop.ini
 # UPLOADS (user uploaded files)
 # =========================
 uploads/
+data/
 
 # =========================
 # TEST REPORTS
