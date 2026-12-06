@@ -6,14 +6,12 @@ import com.lostfound.lostfound.service.ClaimService;
 import com.lostfound.lostfound.service.ItemService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api")
 public class HomeController {
 
     private final ItemService itemService;
@@ -24,7 +22,12 @@ public class HomeController {
         this.claimService = claimService;
     }
 
-    @GetMapping("/stats")
+    @GetMapping("/")
+    public ResponseEntity<Map<String, String>> health() {
+        return ResponseEntity.ok(Map.of("status", "ok", "service", "FindIt Lost & Found API"));
+    }
+
+    @GetMapping("/api/stats")
     public ResponseEntity<Map<String, Object>> getPublicStats() {
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalFound", itemService.countByType(ItemType.FOUND));
