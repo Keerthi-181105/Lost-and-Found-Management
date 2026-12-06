@@ -11,7 +11,7 @@ services:
         generateValue: true
       - key: GOOGLE_CLIENT_ID
         value: 568148915092-2fum875qjute6t8fmca6bvvov89hn4vh.apps.googleusercontent.com
-      - key: APP_ADMIN_EMAIL
+      - key: keerthigac18@gmail.con
         sync: false
-      - key: APP_ADMIN_PASSWORD
+      - key: keerthi1807
         sync: false
