@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import API from '../api/axios';
 
-const envClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+const DEFAULT_GOOGLE_CLIENT_ID = '568148915092-2fum875qjute6t8fmca6bvvov89hn4vh.apps.googleusercontent.com';
+const envClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim();
 
 export default function GoogleSignInButton({ onCredential }) {
   const buttonRef = useRef(null);
@@ -19,8 +20,9 @@ export default function GoogleSignInButton({ onCredential }) {
     let active = true;
     API.get('/auth/google-config')
       .then((res) => {
-        if (active && res.data?.clientId) {
-          setClientId(res.data.clientId);
+        const fetchedId = typeof res.data?.clientId === 'string' ? res.data.clientId.trim() : '';
+        if (active && fetchedId) {
+          setClientId(fetchedId);
         }
       })
       .catch(() => {})

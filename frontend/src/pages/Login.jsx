@@ -38,7 +38,11 @@ export default function Login() {
       const user = await loginWithGoogle(credential);
       navigate(user.role === 'ROLE_ADMIN' ? '/admin' : '/');
     } catch (err) {
-      setError(typeof err.response?.data === 'string' ? err.response.data : 'Google sign-in failed.');
+      if (!err.response || err.response.status === 404 || err.response.status === 405 || err.response.status >= 500) {
+        setError('Cannot reach the backend server. Make sure Spring Boot is running and VITE_API_BASE_URL is configured.');
+      } else {
+        setError(typeof err.response?.data === 'string' && err.response.data ? err.response.data : 'Google sign-in failed.');
+      }
     } finally {
       setLoading(false);
     }

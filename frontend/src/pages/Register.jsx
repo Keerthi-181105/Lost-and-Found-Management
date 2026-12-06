@@ -42,7 +42,11 @@ export default function Register() {
       await loginWithGoogle(credential);
       navigate('/');
     } catch (err) {
-      setError(typeof err.response?.data === 'string' ? err.response.data : 'Google registration failed.');
+      if (!err.response || err.response.status === 404 || err.response.status === 405 || err.response.status >= 500) {
+        setError('Cannot reach the backend server. Make sure Spring Boot is running and VITE_API_BASE_URL is configured.');
+      } else {
+        setError(typeof err.response?.data === 'string' && err.response.data ? err.response.data : 'Google registration failed.');
+      }
     } finally {
       setLoading(false);
     }
