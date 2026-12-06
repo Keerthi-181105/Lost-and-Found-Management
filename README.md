@@ -64,3 +64,15 @@ Open the Vite URL printed in the terminal. The development server proxies `/api`
 Set-Location .\frontend
 npm run build
 ```
+
+## Deploy the frontend to GitHub Pages
+
+The React/Vite frontend is deployed from `frontend/dist` by the GitHub Actions workflow in `.github/workflows/deploy-pages.yml` whenever changes are pushed to `main`. The backend and MySQL database are not part of this static deployment.
+
+1. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
+2. Deploy Spring Boot separately to a public Java-capable hosting service (such as a VM, container platform, or managed application host), and provide it with a separately hosted MySQL database. Configure the backend's CORS allowlist to include `https://keerthi-181105.github.io`.
+3. In **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` with the public backend API URL ending in `/api` (for example, `https://api.example.com/api`). Optionally add `VITE_GOOGLE_CLIENT_ID` with the public Google OAuth client ID. These frontend variables are embedded in public static files; never put database credentials, JWT signing keys, or other secrets in `VITE_*` variables.
+   If Google sign-in is enabled, also add `https://keerthi-181105.github.io` as an authorized JavaScript origin in the Google OAuth client.
+4. Push a commit to `main` or run **Actions → Deploy frontend to GitHub Pages → Run workflow**. Confirm the workflow's build and deploy jobs succeed, then open `https://keerthi-181105.github.io/Lost-and-Found-Management/`.
+
+The workflow builds the existing React application with the repository-specific Vite base path and publishes only `frontend/dist`. It also publishes the built `index.html` as `404.html`, allowing browser refreshes on React Router routes to load the SPA. Set the API variable after deploying the backend; GitHub Pages cannot host the Spring Boot service or MySQL.

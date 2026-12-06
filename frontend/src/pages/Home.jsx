@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import API from '../api/axios';
+import API, { resolveApiUrl } from '../api/axios';
 import { TypeBadge, StatusBadge } from '../components/StatusBadge';
 import {
   PackageCheck,
@@ -166,7 +166,7 @@ export default function Home() {
                 <div className="h-44 bg-slate-100 overflow-hidden flex items-center justify-center">
                   {item.photos?.length > 0 ? (
                     <img
-                      src={item.photos[0].fileUrl}
+                      src={resolveApiUrl(item.photos[0].fileUrl)}
                       alt={item.itemName}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import API from '../api/axios';
+import API, { resolveApiUrl } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { TypeBadge, StatusBadge } from '../components/StatusBadge';
 import ImageModal from '../components/ImageModal';
@@ -92,8 +92,8 @@ export default function ItemDetails() {
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         {photos.length > 0 ? (
           <div className="bg-slate-100">
-            <div className="h-72 sm:h-96 overflow-hidden cursor-zoom-in" onClick={() => setZoomSrc(photos[activePhoto]?.fileUrl)}>
-              <img src={photos[activePhoto]?.fileUrl} alt={item.itemName} className="w-full h-full object-cover" />
+            <div className="h-72 sm:h-96 overflow-hidden cursor-zoom-in" onClick={() => setZoomSrc(resolveApiUrl(photos[activePhoto]?.fileUrl))}>
+              <img src={resolveApiUrl(photos[activePhoto]?.fileUrl)} alt={item.itemName} className="w-full h-full object-cover" />
             </div>
             {photos.length > 1 && (
               <div className="flex gap-2 p-3 bg-slate-50 border-t border-slate-200 overflow-x-auto">
@@ -106,7 +106,7 @@ export default function ItemDetails() {
                       activePhoto === i ? 'border-sky-600 ring-2 ring-sky-200' : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <img src={p.fileUrl} alt="" className="w-full h-full object-cover" />
+                    <img src={resolveApiUrl(p.fileUrl)} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import API from '../api/axios';
+import API, { resolveApiUrl } from '../api/axios';
 import { TypeBadge, StatusBadge } from '../components/StatusBadge';
 import { Plus, MapPin, Calendar, Image as ImageIcon, PackageOpen } from 'lucide-react';
 
@@ -60,7 +60,7 @@ export default function FounderItems() {
             >
               <div className="sm:w-40 h-36 sm:h-auto bg-slate-100 flex items-center justify-center shrink-0">
                 {item.photos?.length > 0 ? (
-                  <img src={item.photos[0].fileUrl} alt={item.itemName} className="w-full h-full object-cover" />
+                  <img src={resolveApiUrl(item.photos[0].fileUrl)} alt={item.itemName} className="w-full h-full object-cover" />
                 ) : (
                   <ImageIcon className="w-8 h-8 text-slate-300" />
                 )}

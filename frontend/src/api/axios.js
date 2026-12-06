@@ -1,9 +1,18 @@
 import axios from 'axios';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+
 const API = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });
+
+export function resolveApiUrl(path) {
+  if (!path || /^https?:\/\//i.test(path)) return path;
+
+  const apiPath = path.startsWith('/api/') ? path.slice('/api'.length) : path;
+  return `${API_BASE_URL}${apiPath.startsWith('/') ? '' : '/'}${apiPath}`;
+}
 
 // Attach JWT token to every request
 API.interceptors.request.use((config) => {
@@ -23,8 +32,12 @@ API.interceptors.response.use(
     if (error.response && error.response.status === 401 && !isAuthRequest) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      if (!['/login', '/register'].includes(window.location.pathname)) {
-        window.location.href = '/login';
+      const basePath = import.meta.env.BASE_URL;
+      const currentPath = window.location.pathname.startsWith(basePath)
+        ? `/${window.location.pathname.slice(basePath.length)}`
+        : window.location.pathname;
+      if (!['/login', '/register'].includes(currentPath)) {
+        window.location.href = `${basePath}login`;
       }
     }
     return Promise.reject(error);
