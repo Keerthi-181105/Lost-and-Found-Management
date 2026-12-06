@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { formatApiError } from '../api/axios';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { UserPlus, User, Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
@@ -29,7 +30,7 @@ export default function Register() {
       await register(name, email, password, confirmPassword);
       navigate('/');
     } catch (err) {
-      setError(typeof err.response?.data === 'string' ? err.response.data : 'Registration failed');
+      setError(formatApiError(err, 'Registration failed.'));
     } finally {
       setLoading(false);
     }
@@ -42,11 +43,7 @@ export default function Register() {
       await loginWithGoogle(credential);
       navigate('/');
     } catch (err) {
-      if (!err.response || err.response.status === 404 || err.response.status === 405 || err.response.status >= 500) {
-        setError('Cannot reach the backend server. Make sure Spring Boot is running and VITE_API_BASE_URL is configured.');
-      } else {
-        setError(typeof err.response?.data === 'string' && err.response.data ? err.response.data : 'Google registration failed.');
-      }
+      setError(formatApiError(err, 'Google registration failed.'));
     } finally {
       setLoading(false);
     }

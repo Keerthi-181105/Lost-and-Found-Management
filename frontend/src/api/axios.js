@@ -14,6 +14,17 @@ export function resolveApiUrl(path) {
   return `${API_BASE_URL}${apiPath.startsWith('/') ? '' : '/'}${apiPath}`;
 }
 
+export function formatApiError(err, fallback = 'Request failed.') {
+  if (!err?.response || err.response.status === 404 || err.response.status === 405 || err.response.status >= 500) {
+    return 'Cannot reach the backend server. Make sure Spring Boot is running and VITE_API_BASE_URL is configured.';
+  }
+  const data = err.response.data;
+  if (typeof data === 'string' && data.trim() && !data.trim().startsWith('<')) {
+    return data;
+  }
+  return fallback;
+}
+
 // Attach JWT token to every request
 API.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');

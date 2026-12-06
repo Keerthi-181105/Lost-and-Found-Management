@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { formatApiError } from '../api/axios';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { Lock, Mail, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
@@ -21,11 +22,7 @@ export default function Login() {
       const user = await login(email, password);
       navigate(user.role === 'ROLE_ADMIN' ? '/admin' : '/');
     } catch (err) {
-      if (!err.response || err.response.status >= 500) {
-        setError('Cannot connect to the backend server (port 8080). Please make sure Spring Boot is running.');
-      } else {
-        setError(typeof err.response.data === 'string' && err.response.data ? err.response.data : 'Invalid email or password.');
-      }
+      setError(formatApiError(err, 'Invalid email or password.'));
     } finally {
       setLoading(false);
     }
@@ -38,11 +35,7 @@ export default function Login() {
       const user = await loginWithGoogle(credential);
       navigate(user.role === 'ROLE_ADMIN' ? '/admin' : '/');
     } catch (err) {
-      if (!err.response || err.response.status === 404 || err.response.status === 405 || err.response.status >= 500) {
-        setError('Cannot reach the backend server. Make sure Spring Boot is running and VITE_API_BASE_URL is configured.');
-      } else {
-        setError(typeof err.response?.data === 'string' && err.response.data ? err.response.data : 'Google sign-in failed.');
-      }
+      setError(formatApiError(err, 'Google sign-in failed.'));
     } finally {
       setLoading(false);
     }
