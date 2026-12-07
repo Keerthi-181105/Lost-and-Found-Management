@@ -5,12 +5,20 @@ services:
     plan: free
     healthCheckPath: /api/stats
     envVars:
-      - key: SPRING_PROFILES_ACTIVE
-        value: h2
       - key: APP_JWT_SECRET
         generateValue: true
       - key: GOOGLE_CLIENT_ID
         value: 568148915092-2fum875qjute6t8fmca6bvvov89hn4vh.apps.googleusercontent.com
+      - key: APP_CORS_ALLOWED_ORIGINS
+        value: https://keerthi-181105.github.io
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        sync: false
       - key: APP_ADMIN_EMAIL
         sync: false
       - key: APP_ADMIN_PASSWORD
